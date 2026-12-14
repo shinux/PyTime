@@ -199,15 +199,13 @@ def this_week(arg=_date, clean=False):
 
 
 def last_week(arg=_date, clean=False):
-    this_week_tuple = this_week(arg)
-    return this_week_tuple[0] - _SEVEN_DAYS, this_week_tuple[1] - _SEVEN_DAYS if clean \
-        else this_week_tuple[1] - _SEVEN_DAYS + _ONE_DAY
+    start, end = this_week(arg, clean=clean)
+    return start - _SEVEN_DAYS, end - _SEVEN_DAYS
 
 
 def next_week(arg=_date, clean=False):
-    this_week_tuple = this_week(arg)
-    return this_week_tuple[0] + _SEVEN_DAYS, this_week_tuple[1] + _SEVEN_DAYS if clean \
-        else this_week_tuple[1] + _SEVEN_DAYS + _ONE_DAY
+    start, end = this_week(arg, clean=clean)
+    return start + _SEVEN_DAYS, end + _SEVEN_DAYS
 
 
 def this_month(arg=_date, clean=False):
