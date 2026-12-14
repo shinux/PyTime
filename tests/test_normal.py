@@ -114,10 +114,10 @@ class TestPyTime(unittest.TestCase):
 
         self.assertEqual(pytime.this_week('2015-5-17'), (datetime.date(2015, 5, 11), datetime.date(2015, 5, 18)))
         self.assertEqual(pytime.this_week('2015-5-17', True), (datetime.date(2015, 5, 11), datetime.date(2015, 5, 17)))
-        self.assertEqual(pytime.last_week('2015-5-17'), (datetime.date(2015, 5, 4), datetime.date(2015, 5, 12)))
-        self.assertEqual(pytime.last_week('2015-5-17', True), (datetime.date(2015, 5, 4), datetime.date(2015, 5, 11)))
-        self.assertEqual(pytime.next_week('2015-5-17'), (datetime.date(2015, 5, 18), datetime.date(2015, 5, 26)))
-        self.assertEqual(pytime.next_week('2015-5-17', True), (datetime.date(2015, 5, 18), datetime.date(2015, 5, 25)))
+        self.assertEqual(pytime.last_week('2015-5-17'), (datetime.date(2015, 5, 4), datetime.date(2015, 5, 11)))
+        self.assertEqual(pytime.last_week('2015-5-17', True), (datetime.date(2015, 5, 4), datetime.date(2015, 5, 10)))
+        self.assertEqual(pytime.next_week('2015-5-17'), (datetime.date(2015, 5, 18), datetime.date(2015, 5, 25)))
+        self.assertEqual(pytime.next_week('2015-5-17', True), (datetime.date(2015, 5, 18), datetime.date(2015, 5, 24)))
         self.assertEqual(pytime.this_month('2015-5-17'), (datetime.date(2015, 5, 1), datetime.date(2015, 6, 1)))
         self.assertEqual(pytime.this_month('2015-5-17', True), (datetime.date(2015, 5, 1), datetime.date(2015, 5, 31)))
         self.assertEqual(pytime.last_month('2015-5-17'), (datetime.date(2015, 4, 1), datetime.date(2015, 5, 1)))
@@ -176,6 +176,39 @@ class TestPyTime(unittest.TestCase):
         self.assertEqual(datetime.date(2015, 10, 19), pytime.parse('Oct.19st,2015'))
         self.assertEqual(datetime.date(2015, 11, 19), pytime.parse('Nov.19st,2015'))
         self.assertEqual(datetime.date(2014, 12, 19), pytime.parse('Dec.19st,2014'))
+
+    def test_week_ranges(self):
+        # Mid-week date (Wednesday 2026-12-09) from issue #14
+        wed = datetime.date(2026, 12, 9)
+        self.assertEqual(pytime.this_week(wed), (datetime.date(2026, 12, 7), datetime.date(2026, 12, 14)))
+        self.assertEqual(pytime.this_week(wed, True), (datetime.date(2026, 12, 7), datetime.date(2026, 12, 13)))
+        self.assertEqual(pytime.last_week(wed), (datetime.date(2026, 11, 30), datetime.date(2026, 12, 7)))
+        self.assertEqual(pytime.last_week(wed, True), (datetime.date(2026, 11, 30), datetime.date(2026, 12, 6)))
+        self.assertEqual(pytime.next_week(wed), (datetime.date(2026, 12, 14), datetime.date(2026, 12, 21)))
+        self.assertEqual(pytime.next_week(wed, True), (datetime.date(2026, 12, 14), datetime.date(2026, 12, 20)))
+
+        # Invariants across Monday, mid-week, Sunday, and year boundaries
+        for sample in (
+            datetime.date(2026, 1, 1),   # Thursday across New Year
+            datetime.date(2026, 12, 28), # Monday across New Year
+            datetime.date(2024, 2, 29),  # Leap day
+            datetime.date(2026, 12, 13), # Sunday
+        ):
+            last_s, last_e = pytime.last_week(sample)
+            this_s, this_e = pytime.this_week(sample)
+            next_s, next_e = pytime.next_week(sample)
+            self.assertEqual(last_e, this_s)
+            self.assertEqual(this_e, next_s)
+            for s, e in ((last_s, last_e), (this_s, this_e), (next_s, next_e)):
+                self.assertEqual(s.weekday(), 0)
+                self.assertEqual(e.weekday(), 0)
+                self.assertEqual((e - s).days, 7)
+
+            for fn in (pytime.last_week, pytime.this_week, pytime.next_week):
+                cs, ce = fn(sample, clean=True)
+                self.assertEqual(cs.weekday(), 0)
+                self.assertEqual(ce.weekday(), 6)
+                self.assertEqual((ce - cs).days, 6)
 
 
 if __name__ == '__main__':

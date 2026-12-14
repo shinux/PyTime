@@ -55,10 +55,10 @@ Calculate week and month in a easy way. Normally we want to use these binate dat
 (datetime.date(2015, 5, 11), datetime.date(2015, 5, 18))
 
 >>>pytime.next_week('2015-6-14')                         # 2015-6-14's next week for script
-(datetime.date(2015, 6, 15), datetime.date(2015, 6, 23))
+(datetime.date(2015, 6, 15), datetime.date(2015, 6, 22))
 
 >>>pytime.last_week(pytime.mother(2013), True)           # 2013 Mother's Day's last week
-(datetime.date(2013, 5, 13), datetime.date(2013, 5, 20))
+(datetime.date(2013, 4, 29), datetime.date(2013, 5, 5))
 
 >>>pytime.next_month('2015-10-1')
 (datetime.date(2015, 11, 1), datetime.date(2015, 12, 1))
