@@ -120,6 +120,20 @@ def midnight(arg=None):
         return datetime.datetime.combine(_date, datetime.datetime.min.time())
 
 
+def _shift_month(_base, months):
+    """Move a datetime by whole months; the day clamps to the target month.
+
+    A plain replace(month=...) raises ValueError for a day that the month
+    does not have (Jan 31 + 1 month), so a date that exists in the source
+    month and not in the target one must lose only the day, not the call.
+    """
+    month_index = _base.year * 12 + (_base.month - 1) + months
+    year, month_index = divmod(month_index, 12)
+    month = month_index + 1
+    last_day = calendar.monthrange(year, month)[1]
+    return _base.replace(year=year, month=month, day=min(_base.day, last_day))
+
+
 def before(base=_datetime, diff=None):
     """
     count datetime before `base` time
@@ -141,11 +155,7 @@ def before(base=_datetime, diff=None):
         if unit == 'years':
             _base = _base.replace(year=(_base.year - _val))
         elif unit == 'months':
-            if _base.month <= _val:
-                _month_diff = 12 - (_val - _base.month)
-                _base = _base.replace(year=_base.year - 1).replace(month=_month_diff)
-            else:
-                _base = _base.replace(month=_base.month - _val)
+            _base = _shift_month(_base, -_val)
         elif unit in ['days', 'hours', 'minutes', 'seconds']:
             _base = _base - datetime.timedelta(**{unit: _val})
     return _base
@@ -169,11 +179,7 @@ def after(base=_datetime, diff=None):
         if unit == 'years':
             _base = _base.replace(year=(_base.year + _val))
         elif unit == 'months':
-            if _base.month + _val <= 12:
-                _base = _base.replace(month=_base.month + _val)
-            else:
-                _month_diff = (_base.month + _val) - 12
-                _base = _base.replace(year=_base.year + 1).replace(month=_month_diff)
+            _base = _shift_month(_base, _val)
         elif unit in ['days', 'hours', 'minutes', 'seconds']:
             _base = _base + datetime.timedelta(**{unit: _val})
     return _base
