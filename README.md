@@ -1,93 +1,111 @@
 # PyTime
-[![Build Status](https://travis-ci.org/shinux/PyTime.svg?branch=master)](https://travis-ci.org/shinux/PyTime)
-[![PyPI version](https://badge.fury.io/py/pytime.svg)](http://badge.fury.io/py/pytime)
-[![Supported Python versions](https://img.shields.io/pypi/pyversions/PyTime.svg)](https://pypi.python.org/pypi/pytime/)
 
-PyTime is an easy-use Python module which aims to operate date/time/datetime by string.
+[![Publish to PyPI](https://github.com/shinux/PyTime/actions/workflows/publish.yml/badge.svg)](https://github.com/shinux/PyTime/actions/workflows/publish.yml)
+[![PyPI version](https://img.shields.io/pypi/v/pytime.svg)](https://pypi.org/project/pytime/)
+[![Supported Python versions](https://img.shields.io/pypi/pyversions/pytime.svg)](https://pypi.org/project/pytime/)
 
-PyTime allows you using nonregular datetime string to generate and calculate datetime at most situation.
+PyTime is an easy-to-use Python library for parsing and calculating dates and times from strings.
 
-It Also provides you some simple useful methods for getting datetime you want.
+It handles a wide variety of non-standard date formats and provides convenient helpers for common date offsets, ranges, and holidays.
 
-## Install
-```python
+## Installation
+
+```bash
 pip install pytime
 ```
-## Sample Usage
 
-Calculate `datetime` all by string, accept unit for short or overall length, support out of order or in capital unit:
+## Usage
+
+### Date & Time Offsets
+
+Calculate a `datetime` using human-readable offset strings. Full or abbreviated units are accepted in any order (note: lowercase `m` stands for months, uppercase `M` for minutes):
+
 ```python
->>>from pytime import pytime
+>>> from pytime import pytime
 >>>
->>>pytime.before('2015.5.17', '2years 3mon 23week 3d 2hr')     # 2years 3months 23weeks 3days 2hours before 2015.5.17
+>>> pytime.before('2015.5.17', '2years 3mon 23week 3d 2hr')      # 2 years, 3 months, 23 weeks, 3 days, 2 hours before 2015-05-17
 datetime.datetime(2012, 9, 5, 22, 0)
 >>>
->>>pytime.after(pytime.tomorrow('15.5.17'), '23month3dy29minu')   # 23months 3days 29minutes after 2015-5-17's next day
+>>> pytime.after(pytime.tomorrow('15.5.17'), '23month3dy29minu') # 23 months, 3 days, 29 minutes after 2015-05-18
 datetime.datetime(2017, 4, 21, 0, 29)
 ```
 
-Parse nonregular datetime string to datetime:
+### Parsing Flexible Date Formats
+
+Parse non-standard date strings and Unix timestamps into `datetime.date` or `datetime.datetime` objects:
+
 ```python
->>>pytime.parse('April 3rd 2015')
+>>> pytime.parse('April 3rd 2015')
 datetime.date(2015, 4, 3)
->>>pytime.parse('Oct, 1st. 2015')
+>>> pytime.parse('Oct, 1st. 2015')
 datetime.date(2015, 10, 1)
->>>pytime.parse('NOV21th2015')
+>>> pytime.parse('NOV21th2015')
 datetime.date(2015, 11, 21)
 >>>
->>>pytime.parse('2015517')
+>>> pytime.parse('2015517')
 datetime.date(2015, 5, 17)
 >>>
->>>pytime.parse('5/17/15')
+>>> pytime.parse('5/17/15')
 datetime.date(2015, 5, 17)
 >>>
->>>pytime.parse('92-11-2')
+>>> pytime.parse('92-11-2')
 datetime.date(1992, 11, 2)
 >>>
->>>pytime.parse(1432310400)          # support datetimestamp for all function
+>>> pytime.parse(1432310400)  # Unix timestamps are supported across all functions
 datetime.datetime(2015, 5, 23, 0, 0)
 ```
 
+### Week & Month Ranges
 
-Calculate week and month in a easy way. Normally we want to use these binate date in script, from Monday to next Monday which means 00:00:00-23:59:59, and Month from 1st to next 1st in the same way, but if you want clean date interval, you could set `pytime.next_week(clean=True)` to get the clean date for next week etc.
+Compute week and month date intervals effortlessly. By default (`clean=False`), functions return half-open `[start, end)` intervals — Monday to next Monday for weeks, and 1st to next month's 1st for months — which are convenient for date-range queries. Pass `clean=True` for inclusive intervals (Monday to Sunday, or 1st to the last day of the month):
+
 ```python
->>>pytime.this_week()
+>>> pytime.this_week('2015-5-17')
 (datetime.date(2015, 5, 11), datetime.date(2015, 5, 18))
 
->>>pytime.next_week('2015-6-14')                         # 2015-6-14's next week for script
+>>> pytime.next_week('2015-6-14')                      # half-open range for next week
 (datetime.date(2015, 6, 15), datetime.date(2015, 6, 22))
 
->>>pytime.last_week(pytime.mother(2013), True)           # 2013 Mother's Day's last week
+>>> pytime.last_week(pytime.mother(2013), clean=True)  # inclusive range for the week before Mother's Day 2013
 (datetime.date(2013, 4, 29), datetime.date(2013, 5, 5))
 
->>>pytime.next_month('2015-10-1')
+>>> pytime.next_month('2015-10-1')
 (datetime.date(2015, 11, 1), datetime.date(2015, 12, 1))
 ```
 
-Pytime support calculate timedelta by string even between `date` and `datetime`, merely set the `date` to that day's midnight:
+### Time Differences
+
+Calculate a `timedelta` between two date/time strings — even when mixing `date` and `datetime` values (plain dates default to midnight `00:00:00`):
+
 ```python
->>>pytime.count('2015-5-17 23:23:23', pytime.tomorrow())
-datetime.timedelta(1, 84203)
+>>> pytime.count('2015-5-17 23:23:23', '2015-5-16')
+datetime.timedelta(days=1, seconds=84203)
 ```
 
-Get common festivals for designated year:
+### Holidays
+
+Look up common holidays for the current year or any specified year:
+
 ```python
->>>pytime.father()              # Father's Day
+>>> pytime.father(2015)    # Father's Day
 datetime.date(2015, 6, 21)
 >>>
->>>pytime.mother(2016)          # 2016 Mother's Day
+>>> pytime.mother(2016)    # Mother's Day
 datetime.date(2016, 5, 8)
 >>>
->>>pytime.easter(1999)          # 1999 Easter
+>>> pytime.easter(1999)    # Easter
 datetime.date(1999, 4, 4)
->>>pytime.vatertag(2020)        # Fater's Day in Germany
+>>>
+>>> pytime.vatertag(2020)  # Father's Day in Germany
 datetime.date(2020, 5, 21)
 ```
 
+### Date Ranges
 
-Get days between two date.
+List all dates between two endpoints:
+
 ```python
->>>pytime.days_range('2015-5-17', '2015-5-23')
+>>> pytime.days_range('2015-5-17', '2015-5-23')
 [datetime.date(2015, 5, 23),
  datetime.date(2015, 5, 22),
  datetime.date(2015, 5, 21),
@@ -96,17 +114,16 @@ Get days between two date.
  datetime.date(2015, 5, 18),
  datetime.date(2015, 5, 17)]
 ```
-...
 
-and other useful methods.
+...and other useful helpers.
 
 ## Contributors
+
 - Sinux
 - [felipevolpone](https://github.com/felipevolpone)
 - [fy](https://github.com/fy0)
 - [Joshua Dong](https://github.com/Joshua1986)
 - [Dinko Pehar](https://github.com/PinkFrojd)
-
 
 ## License
 
