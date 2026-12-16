@@ -23,7 +23,7 @@ setup(
     license='MIT',
     keywords='datetime time datetime timeparser',
     packages=find_packages(exclude=['contrib', 'docs', 'tests*']),
-    package_data={'': ['README.md']},
+    package_data={'': ['README.md'], 'pytime': ['py.typed']},
     tests_require=['coverage'],
     extras_require={
         'coveralls': ['coveralls']
