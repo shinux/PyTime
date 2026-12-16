@@ -1,7 +1,7 @@
 PyTime
 ======
 
-|Publish to PyPI| |PyPI version| |Supported Python versions|
+|CI| |Publish to PyPI| |PyPI version| |Supported Python versions|
 
 PyTime is an easy-to-use Python library for parsing and calculating
 dates and times from strings.
@@ -24,17 +24,29 @@ Date & Time Offsets
 
 Calculate a ``datetime`` using human-readable offset strings. Full or
 abbreviated units are accepted in any order (note: lowercase ``m``
-stands for months, uppercase ``M`` for minutes):
+stands for months, uppercase ``M`` for minutes). You can import either
+``import pytime`` directly or the legacy ``from pytime import pytime``:
 
 .. code:: python
 
-   >>> from pytime import pytime
+   >>> import pytime
    >>>
    >>> pytime.before('2015.5.17', '2years 3mon 23week 3d 2hr')      # 2 years, 3 months, 23 weeks, 3 days, 2 hours before 2015-05-17
    datetime.datetime(2012, 9, 5, 22, 0)
    >>>
    >>> pytime.after(pytime.tomorrow('15.5.17'), '23month3dy29minu') # 23 months, 3 days, 29 minutes after 2015-05-18
    datetime.datetime(2017, 4, 21, 0, 29)
+
+Note: For backwards compatibility, ``before()`` and ``after()`` reset
+``datetime`` inputs to ``00:00:00`` by default (``keep_time=False``).
+Pass ``keep_time=True`` or use ``shift()`` to preserve the time-of-day:
+
+.. code:: python
+
+   >>> pytime.shift('2026-01-31 14:30:00', '+1 month')
+   datetime.datetime(2026, 2, 28, 14, 30)
+   >>> pytime.shift('2026-01-31 14:30:00', '-2 hours')
+   datetime.datetime(2026, 1, 31, 12, 30)
 
 Parsing Flexible Date Formats
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -62,6 +74,17 @@ Parse non-standard date strings and Unix timestamps into
    >>>
    >>> pytime.parse(1432310400)  # Unix timestamps are supported across all functions
    datetime.datetime(2015, 5, 23, 0, 0)
+   >>>
+   >>> pytime.parse('2026-12-14T18:30:00Z')  # ISO 8601 datetimes
+   datetime.datetime(2026, 12, 14, 18, 30, tzinfo=datetime.timezone.utc)
+   >>>
+   >>> pytime.parse('23:23:23')  # Time strings
+   datetime.time(23, 23, 23)
+   >>>
+   >>> pytime.parse_natural('next monday at 9am', base='2026-12-16')  # Natural-language phrases (also works via parse())
+   datetime.datetime(2026, 12, 21, 9, 0)
+   >>> pytime.parse_natural('2 days ago', base='2026-12-16')
+   datetime.date(2026, 12, 14)
 
 Week & Month Ranges
 ~~~~~~~~~~~~~~~~~~~
@@ -86,6 +109,23 @@ last day of the month):
 
    >>> pytime.next_month('2015-10-1')
    (datetime.date(2015, 11, 1), datetime.date(2015, 12, 1))
+
+   >>> pytime.this_quarter('2026-02-15', clean=True)
+   (datetime.date(2026, 1, 1), datetime.date(2026, 3, 31))
+
+   >>> pytime.this_year('2026-06-15')
+   (datetime.date(2026, 1, 1), datetime.date(2027, 1, 1))
+
+Timezones & Human-Readable Relative Time
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. code:: python
+
+   >>> pytime.to_timezone('2026-12-14T10:00:00Z', 'Asia/Shanghai')
+   datetime.datetime(2026, 12, 14, 18, 0, tzinfo=zoneinfo.ZoneInfo(key='Asia/Shanghai'))
+
+   >>> pytime.humanize('2026-12-14 11:55:00', base='2026-12-14 12:00:00')
+   '5 minutes ago'
 
 Time Differences
 ~~~~~~~~~~~~~~~~
@@ -150,6 +190,8 @@ License
 
 MIT
 
+.. |CI| image:: https://github.com/shinux/PyTime/actions/workflows/ci.yml/badge.svg
+   :target: https://github.com/shinux/PyTime/actions/workflows/ci.yml
 .. |Publish to PyPI| image:: https://github.com/shinux/PyTime/actions/workflows/publish.yml/badge.svg
    :target: https://github.com/shinux/PyTime/actions/workflows/publish.yml
 .. |PyPI version| image:: https://img.shields.io/pypi/v/pytime.svg
