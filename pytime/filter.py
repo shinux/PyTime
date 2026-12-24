@@ -215,7 +215,7 @@ class BaseParser():
         """
         stripped = string.strip()
         if _ISO_DATETIME_RE.match(stripped) and (
-            'T' in stripped or 'Z' in stripped or '+' in stripped or len(stripped) > 19
+            'T' in stripped or 'Z' in stripped or '+' in stripped or len(stripped) != 19
         ):
             return BaseParser.parse_iso
         if not any(c.isalpha() for c in string):
