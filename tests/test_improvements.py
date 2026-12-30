@@ -111,6 +111,11 @@ class TestParsingExtensions(unittest.TestCase):
             datetime.datetime(2026, 12, 14, 18, 30, 0, tzinfo=tz_plus8),
         )
 
+    def test_parse_datetime_without_seconds(self):
+        expected = datetime.datetime(2026, 12, 14, 18, 30)
+        self.assertEqual(pytime.parse('2026-12-14T18:30'), expected)
+        self.assertEqual(pytime.parse('2026-12-14 18:30'), expected)
+
 
 class TestNewHelpersAndTopLevelExports(unittest.TestCase):
     """Test new quarter/year/workday/timezone/humanize helpers and package exports."""
