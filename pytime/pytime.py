@@ -96,7 +96,7 @@ def today(year: Optional[Union[int, str]] = None) -> datetime.date:
 
 def tomorrow(date: Optional[DateLike] = None) -> Union[datetime.date, datetime.datetime]:
     """Return tomorrow's date (or one day after ``date``)."""
-    if not date:
+    if date is None:
         return _today() + _ONE_DAY
     else:
         current_date = parse(date)
@@ -105,7 +105,7 @@ def tomorrow(date: Optional[DateLike] = None) -> Union[datetime.date, datetime.d
 
 def yesterday(date: Optional[DateLike] = None) -> Union[datetime.date, datetime.datetime]:
     """Return yesterday's date (or one day before ``date``)."""
-    if not date:
+    if date is None:
         return _today() - _ONE_DAY
     else:
         current_date = parse(date)
@@ -177,7 +177,7 @@ def midnight(arg: Optional[DateLike] = None) -> datetime.datetime:
     :param arg: string, timestamp, or date/datetime
     :return: datetime at 00:00:00
     """
-    if arg:
+    if arg is not None:
         _arg = parse(arg)
         if isinstance(_arg, datetime.datetime):
             return datetime.datetime.combine(_arg.date(), datetime.datetime.min.time())

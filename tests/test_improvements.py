@@ -28,6 +28,19 @@ class TestDynamicCurrentTime(unittest.TestCase):
             self.assertEqual(pytime.this_month(), (datetime.date(2030, 7, 1), datetime.date(2030, 8, 1)))
             self.assertEqual(pytime.new_year(), datetime.date(2030, 1, 1))
 
+    def test_zero_timestamp_is_not_an_omitted_day(self):
+        epoch = datetime.datetime.fromtimestamp(0)
+        midnight = datetime.datetime.combine(epoch.date(), datetime.time.min)
+        for timestamp in (0, 0.0):
+            for helper, expected in (
+                (pytime.tomorrow, epoch + datetime.timedelta(days=1)),
+                (pytime.yesterday, epoch - datetime.timedelta(days=1)),
+                (pytime.midnight, midnight),
+                (pytime.start_of_day, midnight),
+            ):
+                with self.subTest(helper=helper.__name__, timestamp=timestamp):
+                    self.assertEqual(helper(timestamp), expected)
+
     def test_today_leap_day_clamps_non_leap_year(self):
         with mock.patch.object(pytime, '_today', return_value=datetime.date(2024, 2, 29)):
             self.assertEqual(pytime.today(2025), datetime.date(2025, 2, 28))
