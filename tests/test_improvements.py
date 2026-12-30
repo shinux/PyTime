@@ -86,6 +86,8 @@ class TestParsingExtensions(unittest.TestCase):
 
     def test_parse_time(self):
         self.assertEqual(pytime.parse('23:23:23'), datetime.time(23, 23, 23))
+        self.assertEqual(pytime.parse('23:23:23.123456'), datetime.time(23, 23, 23, 123456))
+        self.assertEqual(pytime.parse(' 23:23:23 '), datetime.time(23, 23, 23))
         self.assertEqual(pytime.parse('23:23'), datetime.time(23, 23, 0))
         self.assertEqual(pytime.parse('5:14'), datetime.time(5, 14, 0))
         self.assertEqual(pytime.parse('5:2'), datetime.time(5, 2, 0))
@@ -110,11 +112,45 @@ class TestParsingExtensions(unittest.TestCase):
             pytime.parse('2026-12-14T18:30:00+0800'),
             datetime.datetime(2026, 12, 14, 18, 30, 0, tzinfo=tz_plus8),
         )
+        self.assertEqual(
+            pytime.parse('2026-12-14 18:30+08:00'),
+            datetime.datetime(2026, 12, 14, 18, 30, 0, tzinfo=tz_plus8),
+        )
+        self.assertEqual(
+            pytime.parse('2026-12-14 18:30:00.123456'),
+            datetime.datetime(2026, 12, 14, 18, 30, 0, 123456),
+        )
 
     def test_parse_datetime_without_seconds(self):
         expected = datetime.datetime(2026, 12, 14, 18, 30)
         self.assertEqual(pytime.parse('2026-12-14T18:30'), expected)
         self.assertEqual(pytime.parse('2026-12-14 18:30'), expected)
+
+    def test_parse_datetime_and_date_edge_cases(self):
+        # Single-digit month/day/hour, non-hyphen separators, microseconds, extra whitespace
+        cases = [
+            (' 2026-12-14 18:30:00 ', datetime.datetime(2026, 12, 14, 18, 30, 0)),
+            (' 2026-12-14  18:30 ', datetime.datetime(2026, 12, 14, 18, 30, 0)),
+            ('2015-5-1 23:23:23', datetime.datetime(2015, 5, 1, 23, 23, 23)),
+            ('2015-5-17 23:23', datetime.datetime(2015, 5, 17, 23, 23, 0)),
+            ('2026-12-14 8:30', datetime.datetime(2026, 12, 14, 8, 30, 0)),
+            ('2026/12/14 18:30:00', datetime.datetime(2026, 12, 14, 18, 30, 0)),
+            ('2026/12/14 18:30', datetime.datetime(2026, 12, 14, 18, 30, 0)),
+            ('2026.12.14 18:30:00', datetime.datetime(2026, 12, 14, 18, 30, 0)),
+            ('2026.12.14 18:30:00.123456', datetime.datetime(2026, 12, 14, 18, 30, 0, 123456)),
+            ('5/17/2015 18:30', datetime.datetime(2015, 5, 17, 18, 30, 0)),
+            (' 2026-12-14 ', datetime.date(2026, 12, 14)),
+            (' 2015/5/1 ', datetime.date(2015, 5, 1)),
+        ]
+        for raw, expected in cases:
+            with self.subTest(raw=raw):
+                self.assertEqual(pytime.parse(raw), expected)
+
+        # Invalid date/datetime/empty strings consistently raise CanNotFormatError
+        for bad in ('', '   ', '2026-12', '2026-99-99', '2026-99-99 18:30:00', '2015-5-17 25:99:00'):
+            with self.subTest(bad=bad):
+                with self.assertRaises(CanNotFormatError):
+                    pytime.parse(bad)
 
 
 class TestNewHelpersAndTopLevelExports(unittest.TestCase):

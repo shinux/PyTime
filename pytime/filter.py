@@ -24,6 +24,8 @@ _ISO_DATETIME_RE = re.compile(
     r'^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$'
 )
 
+_TIME_ONLY_RE = re.compile(r'^\d{1,2}:\d{1,2}(?::\d{1,2}(?:\.\d+)?)?$')
+
 _NUMBER_WORDS = {
     'a': 1, 'an': 1, 'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5,
     'six': 6, 'seven': 7, 'eight': 8, 'nine': 9, 'ten': 10, 'eleven': 11,
@@ -209,31 +211,24 @@ class BaseParser():
     @staticmethod
     def _str_parser(string: str) -> Callable[[str], Any]:
         """
-        return method by the length of string
+        Dispatch a string to the appropriate parser based on its structure.
         :param string: string
         :return: method
         """
         stripped = string.strip()
-        if _ISO_DATETIME_RE.match(stripped) and (
-            'T' in stripped or 'Z' in stripped or '+' in stripped or len(stripped) != 19
-        ):
+        if not stripped:
+            return BaseParser.parse_special
+        if _ISO_DATETIME_RE.match(stripped):
             return BaseParser.parse_iso
-        if not any(c.isalpha() for c in string):
-            _string = string[:19]
-            _length = len(_string)
-            if _length > 10:
-                return BaseParser.parse_datetime
-            elif 6 <= _length <= 10:
-                if ':' in _string:
-                    return BaseParser.parse_time
-                else:
-                    return BaseParser.parse_date
-            elif _length < 6:
+        if not any(c.isalpha() for c in stripped):
+            if _TIME_ONLY_RE.match(stripped):
                 return BaseParser.parse_time
-            else:
-                return BaseParser.parse_special
-        else:
-            return BaseParser.__parse_not_only_str
+            if ':' in stripped:
+                if ' ' in stripped:
+                    return BaseParser.parse_datetime
+                return BaseParser.parse_time
+            return BaseParser.parse_date
+        return BaseParser.__parse_not_only_str
 
     @staticmethod
     def __parse_not_only_str(string: str) -> Any:
@@ -291,25 +286,30 @@ class BaseParser():
         """parse all type value"""
 
     @staticmethod
-    def parse_datetime(string, formation=None):
+    def parse_datetime(string: str, formation: Optional[str] = None) -> datetime.datetime:
+        """
+        Parse a datetime string into ``datetime.datetime``.
+
+        Supports any date format accepted by :meth:`parse_date` combined with any
+        time format accepted by :meth:`parse_time`.
+        """
         if formation:
-            _stamp = datetime.datetime.strptime(string, formation)
-        elif len(string) >= 18:
-            _stamp = datetime.datetime.strptime(string, '%Y-%m-%d %H:%M:%S')
-        elif len(string) < 18:
-            if '-' in string:
-                _stamp = datetime.datetime.strptime(string, '%y-%m-%d %H:%M:%S')
-            else:
-                try:
-                    _stamp = datetime.datetime.strptime(string, '%Y%m%d %H:%M:%S')
-                except ValueError:
-                    _stamp = datetime.datetime.strptime(string, '%y%m%d %H:%M:%S')
-        else:
-            raise CanNotFormatError('Need %Y-%m-%d %H:%M:%S or %y-%m-%d %H:%M:%S')
-        return _stamp
+            return datetime.datetime.strptime(string, formation)
+
+        cleaned = re.sub(r'\s+', ' ', string.strip())
+        parts = cleaned.split(' ', 1)
+        if len(parts) != 2:
+            raise CanNotFormatError('Cannot parse datetime string: {0}'.format(string))
+        date_part, time_part = parts
+        try:
+            parsed_date = BaseParser.parse_date(date_part)
+            parsed_time = BaseParser.parse_time(time_part)
+        except CanNotFormatError:
+            raise CanNotFormatError('Cannot parse datetime string: {0}'.format(string))
+        return datetime.datetime.combine(parsed_date, parsed_time)
 
     @staticmethod
-    def parse_date(string, formation=None):
+    def parse_date(string: str, formation: Optional[str] = None) -> datetime.date:
         """
         string to date stamp
         :param string: date string
@@ -317,41 +317,29 @@ class BaseParser():
         :return: datetime.date
         """
         if formation:
-            _stamp = datetime.datetime.strptime(string, formation).date()
-            return _stamp
+            return datetime.datetime.strptime(string, formation).date()
 
-        _string = string.replace('.', '-').replace('/', '-')
+        _string = string.strip().replace('.', '-').replace('/', '-')
         if '-' in _string:
-            if len(_string.split('-')[0]) > 3 or len(_string.split('-')[2]) > 3:
-                try:
-                    _stamp = datetime.datetime.strptime(_string, '%Y-%m-%d').date()
-                except ValueError:
-                    try:
-                        _stamp = datetime.datetime.strptime(_string, '%m-%d-%Y').date()
-                    except ValueError:
-                        _stamp = datetime.datetime.strptime(_string, '%d-%m-%Y').date()
+            parts = _string.split('-')
+            if len(parts) != 3:
+                raise CanNotFormatError('Cannot parse date string: {0}'.format(string))
+            if len(parts[0]) > 3 or len(parts[2]) > 3:
+                formats = ('%Y-%m-%d', '%m-%d-%Y', '%d-%m-%Y')
             else:
-                try:
-                    _stamp = datetime.datetime.strptime(_string, '%y-%m-%d').date()
-                except ValueError:
-                    try:
-                        _stamp = datetime.datetime.strptime(_string, '%m-%d-%y').date()
-                    except ValueError:
-                        _stamp = datetime.datetime.strptime(_string, '%d-%m-%y').date()
+                formats = ('%y-%m-%d', '%m-%d-%y', '%d-%m-%y')
         else:
             if len(_string) > 6:
-                try:
-                    _stamp = datetime.datetime.strptime(_string, '%Y%m%d').date()
-                except ValueError:
-                    _stamp = datetime.datetime.strptime(_string, '%m%d%Y').date()
-            elif len(_string) <= 6:
-                try:
-                    _stamp = datetime.datetime.strptime(_string, '%y%m%d').date()
-                except ValueError:
-                    _stamp = datetime.datetime.strptime(_string, '%m%d%y').date()
+                formats = ('%Y%m%d', '%m%d%Y')
             else:
-                raise CanNotFormatError
-        return _stamp
+                formats = ('%y%m%d', '%m%d%y')
+
+        for fmt in formats:
+            try:
+                return datetime.datetime.strptime(_string, fmt).date()
+            except ValueError:
+                continue
+        raise CanNotFormatError('Cannot parse date string: {0}'.format(string))
 
     @staticmethod
     def parse_iso(string: str) -> datetime.datetime:
