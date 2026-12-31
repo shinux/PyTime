@@ -579,6 +579,8 @@ class BaseParser():
             raise CanNotFormatError('Month not recognized')
 
         date = date.replace(',', '').replace(' ', '').replace('.', '')
+        # Drop the month name: the 'st' in 'August' is not a day suffix
+        date = re.sub(r'^\D+', '', date)
         try:
             day_unit = [x for x in ['st', 'rd', 'nd', 'th'] if x in date][0]
             day = int(re.search(r'\d+', date.split(day_unit)[0]).group())
