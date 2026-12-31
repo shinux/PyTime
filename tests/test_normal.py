@@ -177,6 +177,12 @@ class TestPyTime(unittest.TestCase):
         self.assertEqual(datetime.date(2015, 11, 19), pytime.parse('Nov.19st,2015'))
         self.assertEqual(datetime.date(2014, 12, 19), pytime.parse('Dec.19st,2014'))
 
+        # the 'st' in 'August' is not the ordinal suffix of the day
+        self.assertEqual(datetime.date(2015, 8, 21), pytime.parse('August 21st 2015'))
+        self.assertEqual(datetime.date(2015, 8, 2), pytime.parse('August 2nd, 2015'))
+        self.assertEqual(datetime.date(2015, 8, 3), pytime.parse('August, 3rd. 2015'))
+        self.assertEqual(datetime.date(2015, 8, 5), pytime.parse('August5th2015'))
+
     def test_week_ranges(self):
         # Mid-week date (Wednesday 2026-12-09) from issue #14
         wed = datetime.date(2026, 12, 9)
